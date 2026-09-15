@@ -1,11 +1,10 @@
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, filedialog
 import customtkinter as ctk
 import json
 import os
 import tempfile
 import webbrowser
-from PIL import Image
 
 # ============================================================
 # APP SETTINGS
@@ -419,36 +418,17 @@ class BigDigitalApp(ctk.CTk):
             command=self.clear_all_tags,
         ).pack(fill="x", padx=15, pady=5)
 
-        # ========================================================
-        # SIDEBAR PHOTO
-        # ========================================================
-        try:
-
-            image_path = "big_digital.jpg"
-
-            image = Image.open(image_path)
-
-            # Keep the photo proportional while fitting the sidebar
-            image.thumbnail((260, 120))
-
-            self.sidebar_photo = ctk.CTkImage(
-                light_image=image,
-                dark_image=image,
-                size=image.size,
-            )
-
-            photo_label = ctk.CTkLabel(
-                self.sidebar,
-                image=self.sidebar_photo,
-                text="",
-                fg_color="white",
-            )
-
-            photo_label.pack(fill="x", padx=20, pady=(10, 10))
-
-        except Exception as error:
-
-            print("Sidebar photo could not be loaded:", error)
+        # SAVE A4 PRINT SHEET
+        # Saves the same 2x2 A6 layout used by the Print button as a PDF.
+        ctk.CTkButton(
+            self.sidebar,
+            text="SAVE A4 PRINT SHEET",
+            height=50,
+            fg_color="#0057b8",
+            hover_color="#00438f",
+            font=("Arial", 14, "bold"),
+            command=self.save_a4_print_sheet,
+        ).pack(fill="x", padx=15, pady=5)
 
     # ========================================================
     # PREVIEW
@@ -522,7 +502,7 @@ class BigDigitalApp(ctk.CTk):
         # 105mm x 148mm A6
         # ====================================================
 
-        self.label_width = 650
+        self.label_width = 670
 
         self.label_height = int(self.label_width * 148 / 105)
 
@@ -1137,7 +1117,7 @@ class BigDigitalApp(ctk.CTk):
                 bg="white",
                 fg="black",
                 font=("Arial", 18, "bold"),
-                width=17,
+                width=13,
                 anchor="nw",
             )
 
@@ -1151,7 +1131,7 @@ class BigDigitalApp(ctk.CTk):
                 row, text=":", bg="white", fg="black", font=("Arial", 18, "bold")
             )
 
-            colon.pack(side="left", padx=(0, 7), anchor="nw")
+            colon.pack(side="left", padx=0, anchor="nw")
 
             # ------------------------------------------------
             # VALUE
@@ -1196,7 +1176,7 @@ class BigDigitalApp(ctk.CTk):
 
                 entry.insert("1.0", warranty_text)
 
-                entry.pack(side="left", fill="x", expand=True, anchor="nw")
+                entry.pack(side="left", fill="x", expand=True, anchor="nw", padx=(2, 0))
 
                 self.fields[key] = entry
 
@@ -1219,7 +1199,7 @@ class BigDigitalApp(ctk.CTk):
 
                 entry.insert(0, value)
 
-                entry.pack(side="left", fill="x", expand=True)
+                entry.pack(side="left", fill="x", expand=True, padx=(2, 0))
 
                 self.fields[key] = entry
 
@@ -1390,29 +1370,22 @@ class BigDigitalApp(ctk.CTk):
     # ========================================================
 
     def print_four_tags(self):
-
         if not self.saved_tags:
-
             messagebox.showwarning("No Tags", "No saved tags found.")
-
             return
 
         html = self.create_print_html()
 
         try:
-
             temp_dir = tempfile.gettempdir()
-
             html_path = os.path.join(temp_dir, "big_digital_print.html")
 
             with open(html_path, "w", encoding="utf-8") as file:
-
                 file.write(html)
 
             # ====================================================
-            # OPEN DIRECTLY IN GOOGLE CHROME
+            # TRY GOOGLE CHROME FIRST
             # ====================================================
-
             chrome_paths = [
                 r"C:\Program Files\Google\Chrome\Application\chrome.exe",
                 r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
@@ -1422,42 +1395,119 @@ class BigDigitalApp(ctk.CTk):
             ]
 
             chrome_path = None
-
             for path in chrome_paths:
-
                 if os.path.exists(path):
-
                     chrome_path = path
                     break
 
             if chrome_path:
-
                 webbrowser.register(
                     "chrome", None, webbrowser.BackgroundBrowser(chrome_path)
                 )
-
-                chrome = webbrowser.get("chrome")
-
-                chrome.open("file:///" + html_path.replace("\\", "/"))
-
+                browser = webbrowser.get("chrome")
             else:
+                # Fallback: use default system browser
+                browser = webbrowser.get()
 
-                messagebox.showerror(
-                    "Chrome Not Found",
-                    "Google Chrome could not be found on this computer.",
-                )
-
-                return
+            browser.open("file:///" + html_path.replace("\\", "/"))
 
             messagebox.showinfo(
                 "Print",
-                "The A4 print sheet has been opened in Google Chrome.\n\n"
+                "The A4 print sheet has been opened in your browser.\n\n"
                 "Press Ctrl + P and select A4 paper with 0 margins.",
             )
 
         except Exception as error:
-
             messagebox.showerror("Print Error", str(error))
+
+    # ========================================================
+    # SAVE A4 PRINT SHEET AS PDF
+    # ========================================================
+
+    def save_a4_print_sheet(self):
+        """Save the exact A4/2x2-A6 print layout as a PDF."""
+
+        if not self.saved_tags:
+            messagebox.showwarning("No Tags", "No saved tags found.")
+            return
+
+        html = self.create_print_html()
+
+        file_path = filedialog.asksaveasfilename(
+            title="Save A4 Print Sheet",
+            defaultextension=".pdf",
+            filetypes=[("PDF files", "*.pdf")],
+            initialfile="big_digital_A4_print_sheet.pdf",
+        )
+
+        if not file_path:
+            return
+
+        try:
+            temp_dir = tempfile.gettempdir()
+            html_path = os.path.join(temp_dir, "big_digital_save_print.html")
+
+            with open(html_path, "w", encoding="utf-8") as file:
+                file.write(html)
+
+            chrome_paths = [
+                r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+                os.path.expandvars(
+                    r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"
+                ),
+            ]
+
+            chrome_path = next(
+                (path for path in chrome_paths if os.path.exists(path)), None
+            )
+
+            if not chrome_path:
+                messagebox.showerror(
+                    "Chrome Not Found",
+                    "Google Chrome could not be found on this computer.\n\n"
+                    "Chrome is required to create the PDF with the exact A4/A6 dimensions.",
+                )
+                return
+
+            # Chrome prints the HTML using the @page A4 definition in create_print_html().
+            # --no-pdf-header-footer prevents browser headers/footers from changing the layout.
+            command = [
+                chrome_path,
+                "--headless=new",
+                "--disable-gpu",
+                "--no-pdf-header-footer",
+                f"--print-to-pdf={file_path}",
+                "file:///" + html_path.replace("\\", "/"),
+            ]
+
+            import subprocess
+
+            result = subprocess.run(
+                command,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+
+            if result.returncode != 0 or not os.path.exists(file_path):
+                error_text = (
+                    result.stderr.strip()
+                    or result.stdout.strip()
+                    or "Unknown Chrome error."
+                )
+                messagebox.showerror("PDF Save Error", error_text)
+                return
+
+            messagebox.showinfo(
+                "A4 Print Sheet Saved",
+                "The 4-tag A4 print sheet has been saved successfully.\n\n"
+                "Each tag remains 105mm x 148mm (A6).\n"
+                "When printing later, choose A4 paper and Actual Size / 100%.",
+            )
+
+        except Exception as error:
+            messagebox.showerror("PDF Save Error", str(error))
 
     # ========================================================
     # CREATE PRINT HTML
@@ -1626,15 +1676,19 @@ body {{
 }}
 
 .label-name {{
-    width: 31mm;
+    width: 29mm;
     flex-shrink: 0;
 }}
 
 .colon {{
-    width: 4mm;
+    width: 2.5mm;
     flex-shrink: 0;
 }}
-
+.value,
+.warranty-value {{
+    margin-left: 0;
+    padding-left: 0;
+}}
 .value {{
     flex: 1;
     white-space: nowrap;
@@ -1800,7 +1854,5 @@ body {{
 # ============================================================
 
 if __name__ == "__main__":
-
     app = BigDigitalApp()
-
     app.mainloop()
