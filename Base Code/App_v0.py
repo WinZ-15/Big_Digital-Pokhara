@@ -11,8 +11,8 @@ from PIL import Image
 # APP SETTINGS
 # ============================================================
 
-APP_NAME = "Big Digital Pokhara - TV Label App"
-STORAGE_FILE = "big_digital_tv_tags.json"
+APP_NAME = "Big Digital Pokhara - Product Label App"
+STORAGE_FILE = "big_digital_tags.json"
 
 ctk.set_appearance_mode("light")
 ctk.set_default_color_theme("blue")
@@ -20,25 +20,70 @@ ctk.set_default_color_theme("blue")
 
 # ============================================================
 # FORMAT TEMPLATES
-# This standalone app contains only the TV format.
 # ============================================================
 
-FORMAT_NUMBER = 6
-
 FORMAT_NAMES = {
-    6: 'TV',
+    1: "AC",
+    2: "Deep Freezer",
+    3: "Water Dispenser",
+    4: "Refrigerator",
+    5: "Washing Machine",
+    6: "TV",
 }
 
 
 FORMAT_FIELDS = {
+    1: [
+        ("SERIAL NO.", "SA-123456"),
+        ("CAPACITY", '43"'),
+        ("TYPE", "SPLIT AC"),
+        ("COMPRESSOR", "INVERTER"),
+        ("COLOR", "MYSTIC OVERLAY RED"),
+        ("WARRANTY", "10 YEARS (COMPRESSOR) / 1 YEAR (PRODUCT)"),
+        ("iCODE", "XXXXX"),
+    ],
+    2: [
+        ("SERIAL NO.", "SA-123456"),
+        ("CAPACITY", "192 L"),
+        ("TYPE", "CURVED GLASS"),
+        ("TEMP RANGE", "-10°C to +10°C"),
+        ("WARRANTY", "5 YEARS (COMPRESSOR) / 1 YEAR (PRODUCT)"),
+        ("iCODE", "XXXXX"),
+    ],
+    3: [
+        ("SERIAL NO.", "SA-123456"),
+        ("TYPE", "HOT AND COLD"),
+        ("CAPACITY", "192KG"),
+        ("STORAGE TANK", "STAINLESS STEEL"),
+        ("COLOR", "MYSTIC OVERLAY RED"),
+        ("WARRANTY", "1 YEAR (PRODUCT)"),
+        ("iCODE", "XXXXX"),
+    ],
+    4: [
+        ("SERIAL NO.", "SA-123456"),
+        ("CAPACITY", "192 L"),
+        ("COLOR", "MYSTIC OVERLAY RED"),
+        ("COMPRESSOR", "DIGITAL INVERTER"),
+        ("WARRANTY", "10 YEARS (COMPRESSOR) / 1 YEAR (PRODUCT)"),
+        ("iCODE", "XXXXX"),
+    ],
+    5: [
+        ("SERIAL NO.", "SA-123456"),
+        ("CAPACITY", "192KG"),
+        ("TYPE", "FRONT LOAD"),
+        ("COLOR", "MYSTIC OVERLAY RED"),
+        ("MOTOR", "INVERTER"),
+        ("WARRANTY", "10 YEARS (MOTOR) / 1 YEAR (PRODUCT)"),
+        ("iCODE", "XXXXX"),
+    ],
     6: [
-        ('SERIAL NO.', 'SA-123456'),
-        ('SCREEN SIZE', '43"'),
-        ('DISPLAY TYPE', 'LED'),
-        ('SMART OS', 'ANDROID TV'),
-        ('CONNECTIVITY', 'WI-FI / BLUETOOTH'),
-        ('WARRANTY', '1 YEAR (PRODUCT) / 2 YEARS (PANEL)'),
-        ('iCODE', 'XXXXX'),
+        ("SERIAL NO.", "SA-123456"),
+        ("SCREEN SIZE", '43"'),
+        ("DISPLAY TYPE", "LED"),
+        ("SMART OS", "ANDROID TV"),
+        ("CONNECTIVITY", "WI-FI / BLUETOOTH"),
+        ("WARRANTY", "1 YEAR (PRODUCT) / 2 YEARS (PANEL)"),
+        ("iCODE", "XXXXX"),
     ],
 }
 
@@ -107,7 +152,7 @@ class BigDigitalApp(ctk.CTk):
 
         self.minsize(1500, 850)
 
-        self.current_format = FORMAT_NUMBER
+        self.current_format = 1
 
         self.saved_tags = load_storage()
 
@@ -127,6 +172,8 @@ class BigDigitalApp(ctk.CTk):
         self.label_height = 640
 
         self.create_header()
+
+        self.create_format_selector()
 
         self.create_workspace()
 
@@ -919,9 +966,19 @@ class BigDigitalApp(ctk.CTk):
 
         self.current_format = format_number
 
-        self.current_format = FORMAT_NUMBER
-        self.current_format_label.configure(text=FORMAT_NAMES[FORMAT_NUMBER])
-        self.build_label(FORMAT_NUMBER)
+        for i, button in self.format_buttons.items():
+
+            if i == format_number:
+
+                button.configure(fg_color="#000000", text_color="#fce303")
+
+            else:
+
+                button.configure(fg_color="#eeeeee", text_color="#111111")
+
+        self.current_format_label.configure(text=FORMAT_NAMES[format_number])
+
+        self.build_label(format_number)
 
     # ========================================================
     # BUILD LABEL
@@ -1236,10 +1293,23 @@ class BigDigitalApp(ctk.CTk):
 
             return
 
-        # Standalone app: always load this app's own format.
-        self.current_format = FORMAT_NUMBER
-        self.current_format_label.configure(text=FORMAT_NAMES[FORMAT_NUMBER])
-        self.build_label(FORMAT_NUMBER, data)
+        format_number = int(data.get("format", 1))
+
+        self.current_format = format_number
+
+        for i, button in self.format_buttons.items():
+
+            if i == format_number:
+
+                button.configure(fg_color="#000000", text_color="#fce303")
+
+            else:
+
+                button.configure(fg_color="#eeeeee", text_color="#111111")
+
+        self.current_format_label.configure(text=FORMAT_NAMES[format_number])
+
+        self.build_label(format_number, data)
 
     # ========================================================
     # DELETE TAG
@@ -1277,7 +1347,11 @@ class BigDigitalApp(ctk.CTk):
 
                 self.tag_status[i].configure(text="✓ Saved", text_color="#087f23")
 
-                self.tag_format[i].configure(text=FORMAT_NAMES[FORMAT_NUMBER])
+                format_number = data.get("format", 1)
+
+                self.tag_format[i].configure(
+                    text=FORMAT_NAMES.get(int(format_number), "Unknown")
+                )
 
                 self.tag_frames[i].configure(border_color="#087f23")
 
@@ -1329,7 +1403,7 @@ class BigDigitalApp(ctk.CTk):
 
             temp_dir = tempfile.gettempdir()
 
-            html_path = os.path.join(temp_dir, "big_digital_tv_print.html")
+            html_path = os.path.join(temp_dir, "big_digital_print.html")
 
             with open(html_path, "w", encoding="utf-8") as file:
 
@@ -1591,9 +1665,9 @@ body {{
 
     def generate_html_label(self, data):
 
-        format_number = FORMAT_NUMBER
+        format_number = int(data.get("format", 1))
 
-        specifications = FORMAT_FIELDS[FORMAT_NUMBER]
+        specifications = FORMAT_FIELDS[format_number]
 
         rows = ""
 
