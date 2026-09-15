@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import messagebox, filedialog
 import customtkinter as ctk
 import json
-import os
+import os, sys
 import tempfile
 import webbrowser
 
@@ -18,73 +18,110 @@ ctk.set_default_color_theme("blue")
 
 
 # ============================================================
-# FORMAT TEMPLATES
+# FORMAT TEMPLATES (DYNAMIC)
 # ============================================================
 
-FORMAT_NAMES = {
-    1: "AC",
-    2: "Deep Freezer",
-    3: "Water Dispenser",
-    4: "Refrigerator",
-    5: "Washing Machine",
-    6: "TV",
+FORMATS_FILE = "big_digital_formats.json"
+
+DEFAULT_FORMATS = {
+    "1": {
+        "name": "AC",
+        "fields": [
+            {"label": "SERIAL NO.", "default": "SA-123456"},
+            {"label": "CAPACITY", "default": '43"'},
+            {"label": "TYPE", "default": "SPLIT AC"},
+            {"label": "COMPRESSOR", "default": "INVERTER"},
+            {"label": "COLOR", "default": "MYSTIC OVERLAY RED"},
+            {
+                "label": "WARRANTY",
+                "default": "10 YEARS (COMPRESSOR) / 1 YEAR (PRODUCT)",
+            },
+            {"label": "iCODE", "default": "XXXXX"},
+        ],
+    },
+    "2": {
+        "name": "Deep Freezer",
+        "fields": [
+            {"label": "SERIAL NO.", "default": "SA-123456"},
+            {"label": "CAPACITY", "default": "192 L"},
+            {"label": "TYPE", "default": "CURVED GLASS"},
+            {"label": "TEMP RANGE", "default": "-10°C to +10°C"},
+            {"label": "WARRANTY", "default": "5 YEARS (COMPRESSOR) / 1 YEAR (PRODUCT)"},
+            {"label": "iCODE", "default": "XXXXX"},
+        ],
+    },
+    "3": {
+        "name": "Water Dispenser",
+        "fields": [
+            {"label": "SERIAL NO.", "default": "SA-123456"},
+            {"label": "TYPE", "default": "HOT AND COLD"},
+            {"label": "CAPACITY", "default": "192KG"},
+            {"label": "STORAGE TANK", "default": "STAINLESS STEEL"},
+            {"label": "COLOR", "default": "MYSTIC OVERLAY RED"},
+            {"label": "WARRANTY", "default": "1 YEAR (PRODUCT)"},
+            {"label": "iCODE", "default": "XXXXX"},
+        ],
+    },
+    "4": {
+        "name": "Refrigerator",
+        "fields": [
+            {"label": "SERIAL NO.", "default": "SA-123456"},
+            {"label": "CAPACITY", "default": "192 L"},
+            {"label": "COLOR", "default": "MYSTIC OVERLAY RED"},
+            {"label": "COMPRESSOR", "default": "DIGITAL INVERTER"},
+            {
+                "label": "WARRANTY",
+                "default": "10 YEARS (COMPRESSOR) / 1 YEAR (PRODUCT)",
+            },
+            {"label": "iCODE", "default": "XXXXX"},
+        ],
+    },
+    "5": {
+        "name": "Washing Machine",
+        "fields": [
+            {"label": "SERIAL NO.", "default": "SA-123456"},
+            {"label": "CAPACITY", "default": "192KG"},
+            {"label": "TYPE", "default": "FRONT LOAD"},
+            {"label": "COLOR", "default": "MYSTIC OVERLAY RED"},
+            {"label": "MOTOR", "default": "INVERTER"},
+            {"label": "WARRANTY", "default": "10 YEARS (MOTOR) / 1 YEAR (PRODUCT)"},
+            {"label": "iCODE", "default": "XXXXX"},
+        ],
+    },
+    "6": {
+        "name": "TV",
+        "fields": [
+            {"label": "SERIAL NO.", "default": "SA-123456"},
+            {"label": "SCREEN SIZE", "default": '43"'},
+            {"label": "DISPLAY TYPE", "default": "LED"},
+            {"label": "SMART OS", "default": "ANDROID TV"},
+            {"label": "CONNECTIVITY", "default": "WI-FI / BLUETOOTH"},
+            {"label": "WARRANTY", "default": "1 YEAR (PRODUCT) / 2 YEARS (PANEL)"},
+            {"label": "iCODE", "default": "XXXXX"},
+        ],
+    },
 }
 
 
-FORMAT_FIELDS = {
-    1: [
-        ("SERIAL NO.", "SA-123456"),
-        ("CAPACITY", '43"'),
-        ("TYPE", "SPLIT AC"),
-        ("COMPRESSOR", "INVERTER"),
-        ("COLOR", "MYSTIC OVERLAY RED"),
-        ("WARRANTY", "10 YEARS (COMPRESSOR) / 1 YEAR (PRODUCT)"),
-        ("iCODE", "XXXXX"),
-    ],
-    2: [
-        ("SERIAL NO.", "SA-123456"),
-        ("CAPACITY", "192 L"),
-        ("TYPE", "CURVED GLASS"),
-        ("TEMP RANGE", "-10°C to +10°C"),
-        ("WARRANTY", "5 YEARS (COMPRESSOR) / 1 YEAR (PRODUCT)"),
-        ("iCODE", "XXXXX"),
-    ],
-    3: [
-        ("SERIAL NO.", "SA-123456"),
-        ("TYPE", "HOT AND COLD"),
-        ("CAPACITY", "192KG"),
-        ("STORAGE TANK", "STAINLESS STEEL"),
-        ("COLOR", "MYSTIC OVERLAY RED"),
-        ("WARRANTY", "1 YEAR (PRODUCT)"),
-        ("iCODE", "XXXXX"),
-    ],
-    4: [
-        ("SERIAL NO.", "SA-123456"),
-        ("CAPACITY", "192 L"),
-        ("COLOR", "MYSTIC OVERLAY RED"),
-        ("COMPRESSOR", "DIGITAL INVERTER"),
-        ("WARRANTY", "10 YEARS (COMPRESSOR) / 1 YEAR (PRODUCT)"),
-        ("iCODE", "XXXXX"),
-    ],
-    5: [
-        ("SERIAL NO.", "SA-123456"),
-        ("CAPACITY", "192KG"),
-        ("TYPE", "FRONT LOAD"),
-        ("COLOR", "MYSTIC OVERLAY RED"),
-        ("MOTOR", "INVERTER"),
-        ("WARRANTY", "10 YEARS (MOTOR) / 1 YEAR (PRODUCT)"),
-        ("iCODE", "XXXXX"),
-    ],
-    6: [
-        ("SERIAL NO.", "SA-123456"),
-        ("SCREEN SIZE", '43"'),
-        ("DISPLAY TYPE", "LED"),
-        ("SMART OS", "ANDROID TV"),
-        ("CONNECTIVITY", "WI-FI / BLUETOOTH"),
-        ("WARRANTY", "1 YEAR (PRODUCT) / 2 YEARS (PANEL)"),
-        ("iCODE", "XXXXX"),
-    ],
-}
+def load_formats():
+    if not os.path.exists(FORMATS_FILE):
+        data = json.loads(json.dumps(DEFAULT_FORMATS))
+        save_formats(data)
+        return data
+    try:
+        with open(FORMATS_FILE, "r", encoding="utf-8") as file:
+            data = json.load(file)
+        if not isinstance(data, dict) or not data:
+            raise ValueError("Invalid format file")
+        return data
+    except Exception:
+        return json.loads(json.dumps(DEFAULT_FORMATS))
+
+
+def save_formats(data):
+    with open(FORMATS_FILE, "w", encoding="utf-8") as file:
+        json.dump(data, file, indent=4, ensure_ascii=False)
+
 
 # ============================================================
 # PRICE ALPHA CODE
@@ -145,13 +182,27 @@ class BigDigitalApp(ctk.CTk):
 
         super().__init__()
 
-        self.title(APP_NAME)
+        self.title("Big Digital LabelPro")
+        if getattr(sys, "frozen", False):
+            # Running from PyInstaller bundle
+            base_path = sys._MEIPASS
+        else:
+            # Running from source
+            base_path = os.path.dirname(os.path.abspath(__file__))
+
+        icon_path = os.path.join(base_path, "icon.ico")
+
+        try:
+            self.iconbitmap(icon_path)
+        except Exception as e:
+            print(f"Icon load failed: {e}")
 
         self.geometry("1800x1000")
 
         self.minsize(1500, 850)
 
-        self.current_format = 1
+        self.formats = load_formats()
+        self.current_format = str(sorted(self.formats.keys(), key=lambda x: int(x))[0])
 
         self.saved_tags = load_storage()
 
@@ -176,7 +227,7 @@ class BigDigitalApp(ctk.CTk):
 
         self.create_workspace()
 
-        self.select_format(1)
+        self.select_format(self.current_format)
 
         self.update_saved_tags()
 
@@ -216,52 +267,314 @@ class BigDigitalApp(ctk.CTk):
 
     def create_format_selector(self):
 
-        panel = ctk.CTkFrame(self, fg_color="white", corner_radius=10)
+        frame = ctk.CTkFrame(self, fg_color="white")
+        frame.pack(fill="x", padx=20, pady=(15, 5))
 
-        panel.pack(fill="x", padx=25, pady=(20, 10))
+        title_row = ctk.CTkFrame(frame, fg_color="transparent")
+        title_row.pack(fill="x")
 
-        title = ctk.CTkLabel(
-            panel,
-            text="Select Product Label Format",
-            text_color="#111111",
-            font=("Arial", 23, "bold"),
+        ctk.CTkLabel(
+            title_row,
+            text="SELECT FORMAT",
+            font=("Arial", 20, "bold"),
+            text_color="black",
+        ).pack(side="left", padx=15, pady=10)
+
+        ctk.CTkButton(
+            title_row,
+            text="+ ADD / EDIT FORMATS",
+            command=self.open_format_manager,
+            width=170,
+            height=36,
+            fg_color="#000000",
+            hover_color="#333333",
+            text_color="#FFFFFF",
+        ).pack(side="right", padx=15, pady=8)
+
+        self.format_buttons_frame = ctk.CTkScrollableFrame(
+            frame, height=65, orientation="horizontal", fg_color="transparent"
         )
+        self.format_buttons_frame.pack(fill="x", padx=10, pady=(0, 10))
 
-        title.pack(anchor="w", padx=20, pady=(15, 2))
+        self.format_buttons = {}
+        self.refresh_format_buttons()
 
-        description = ctk.CTkLabel(
-            panel,
-            text="Select the format you want to use for the current product tag.",
-            text_color="#666666",
-            font=("Arial", 14),
-        )
-
-        description.pack(anchor="w", padx=20, pady=(0, 15))
-
-        button_frame = ctk.CTkFrame(panel, fg_color="transparent")
-
-        button_frame.pack(fill="x", padx=15, pady=(0, 15))
+    def refresh_format_buttons(self):
+        for widget in self.format_buttons_frame.winfo_children():
+            widget.destroy()
 
         self.format_buttons = {}
 
-        for i in range(1, 7):
-
+        for i, format_id in enumerate(
+            sorted(self.formats.keys(), key=lambda x: int(x))
+        ):
             button = ctk.CTkButton(
-                button_frame,
-                text=FORMAT_NAMES[i],
-                height=52,
-                font=("Arial", 16, "bold"),
-                fg_color="#eeeeee",
-                text_color="#111111",
-                hover_color="#dddddd",
-                command=lambda x=i: self.select_format(x),
+                self.format_buttons_frame,
+                text=self.formats[format_id]["name"],
+                width=130,
+                height=45,
+                command=lambda fid=format_id: self.select_format(fid),
+                fg_color="#000000",  # black background
+                hover_color="#569477",  # slightly lighter black
+                text_color="#fce303",  # yellow text
+                corner_radius=8,  # rounded edges
+                border_width=3,  # thin border
+                border_color="#21211C",
+                font=("Montserrat", 14, "bold"),
             )
+            button.grid(row=0, column=i, padx=5, pady=3)
+            self.format_buttons[str(format_id)] = button
 
-            button.grid(row=0, column=i - 1, padx=5, sticky="ew")
+    def open_format_manager(self):
+        win = ctk.CTkToplevel(self)
+        win.title("Manage Formats")
+        win.geometry("800x650")
+        win.transient(self)
+        win.grab_set()
+        win.lift()
+        win.focus_force()
+        win.attributes("-topmost", True)
 
-            button_frame.columnconfigure(i - 1, weight=1)
+        left = ctk.CTkFrame(win, width=220)
+        left.pack(side="left", fill="y", padx=(10, 5), pady=10)
+        left.pack_propagate(False)
 
-            self.format_buttons[i] = button
+        right = ctk.CTkScrollableFrame(win, fg_color="white")
+        right.pack(side="left", fill="both", expand=True, padx=(5, 10), pady=10)
+
+        state = {"id": None, "rows": []}
+
+        list_frame = ctk.CTkScrollableFrame(left)
+        list_frame.pack(fill="both", expand=True, padx=8, pady=8)
+
+        def clear_editor():
+            for w in right.winfo_children():
+                w.destroy()
+            state["rows"] = []
+
+        def refresh_list():
+            for w in list_frame.winfo_children():
+                w.destroy()
+            for fid in sorted(self.formats.keys(), key=lambda x: int(x)):
+                ctk.CTkButton(
+                    list_frame,
+                    text=self.formats[fid]["name"],
+                    command=lambda x=fid: load_format(x),
+                    fg_color="#000000",
+                    hover_color="#333333",
+                    text_color="#fce303",
+                ).pack(fill="x", pady=3)
+
+        def add_row(label="", value="", before_warranty=False):
+            row = ctk.CTkFrame(right, fg_color="transparent")
+            row.grid_columnconfigure(0, weight=1)
+            row.grid_columnconfigure(1, weight=1)
+
+            a = ctk.CTkEntry(row, placeholder_text="Label")
+            a.insert(0, label)
+            a.grid(row=0, column=0, padx=3, sticky="ew")
+
+            b = ctk.CTkEntry(row, placeholder_text="Default Value")
+            b.insert(0, value)
+            b.grid(row=0, column=1, padx=3, sticky="ew")
+
+            ctk.CTkButton(
+                row,
+                text="X",
+                width=35,
+                command=lambda r=row: remove_row(r),
+                fg_color="#000000",
+                hover_color="#333333",
+                text_color="#FFFFFF",
+            ).grid(row=0, column=2, padx=3)
+
+            new_item = (row, a, b)
+
+            if before_warranty:
+                warranty_item = next(
+                    (
+                        item
+                        for item in state["rows"]
+                        if item[1].get().strip().upper() == "WARRANTY"
+                    ),
+                    None,
+                )
+
+                if warranty_item:
+                    row.pack(before=warranty_item[0], fill="x", pady=3)
+                    warranty_index = state["rows"].index(warranty_item)
+                    state["rows"].insert(warranty_index, new_item)
+                else:
+                    row.pack(fill="x", pady=3)
+                    state["rows"].append(new_item)
+            else:
+                row.pack(fill="x", pady=3)
+                state["rows"].append(new_item)
+
+        def remove_row(row):
+            row.destroy()
+            state["rows"] = [x for x in state["rows"] if x[0] != row]
+
+        def load_format(fid):
+            state["id"] = str(fid)
+            clear_editor()
+
+            ctk.CTkLabel(
+                right,
+                text="FORMAT NAME",
+                font=("Arial", 16, "bold"),
+                text_color="black",
+            ).pack(anchor="w", pady=(5, 3))
+            name = ctk.CTkEntry(right, height=38)
+            name.insert(0, self.formats[state["id"]]["name"])
+            name.pack(fill="x", pady=(0, 12))
+            state["name"] = name
+
+            ctk.CTkLabel(
+                right,
+                text="LABEL / DEFAULT VALUE",
+                font=("Arial", 15, "bold"),
+                text_color="black",
+            ).pack(anchor="w")
+
+            for field in self.formats[state["id"]].get("fields", []):
+                add_row(field.get("label", ""), field.get("default", ""))
+
+            ctk.CTkButton(
+                right,
+                text="+ ADD FIELD",
+                command=lambda: add_row(before_warranty=True),
+                fg_color="#000000",
+                hover_color="#333333",
+                text_color="#FFFFFF",
+            ).pack(anchor="w", pady=8)
+
+            def save_current():
+                fields = []
+                for _, label_entry, value_entry in state["rows"]:
+                    label = label_entry.get().strip()
+                    value = value_entry.get().strip()
+                    if label:
+                        fields.append({"label": label, "default": value})
+
+                if not state["name"].get().strip() or not fields:
+                    messagebox.showwarning(
+                        "Required",
+                        "Enter a format name and at least one field.",
+                        parent=win,
+                    )
+                    return
+
+                self.formats[state["id"]] = {
+                    "name": state["name"].get().strip(),
+                    "fields": fields,
+                }
+                save_formats(self.formats)
+                self.refresh_format_buttons()
+                refresh_list()
+
+                if str(self.current_format) == str(state["id"]):
+                    self.select_format(state["id"])
+
+                messagebox.showinfo("Saved", "Format saved successfully.", parent=win)
+                win.grab_release()
+                win.destroy()
+
+            ctk.CTkButton(
+                right,
+                text="SAVE FORMAT",
+                command=save_current,
+                fg_color="#00A000",
+                hover_color="#628977",
+                text_color="#FFFFFF",
+            ).pack(anchor="w", pady=10)
+
+            def delete_current():
+                fid = state.get("id")
+                if fid is None or str(fid) not in self.formats:
+                    messagebox.showwarning(
+                        "Delete Format", "Please select a format to delete.", parent=win
+                    )
+                    return
+
+                if len(self.formats) <= 1:
+                    messagebox.showwarning(
+                        "Cannot Delete", "At least one format must remain.", parent=win
+                    )
+                    return
+
+                answer = messagebox.askyesno(
+                    "Delete Format",
+                    f'Delete format "{self.formats[str(fid)]["name"]}"?',
+                    parent=win,
+                )
+
+                if not answer:
+                    return
+
+                del self.formats[str(fid)]
+                save_formats(self.formats)
+
+                remaining_ids = sorted(self.formats.keys(), key=lambda x: int(x))
+                self.current_format = str(remaining_ids[0])
+
+                self.refresh_format_buttons()
+                self.select_format(self.current_format)
+
+                messagebox.showinfo(
+                    "Deleted", "Format deleted successfully.", parent=win
+                )
+                win.grab_release()
+                win.destroy()
+
+            ctk.CTkButton(
+                right,
+                text="DELETE FORMAT",
+                command=delete_current,
+                fg_color="#b00000",
+                hover_color="#850000",
+                text_color="#FFFFFF",
+            ).pack(anchor="w", pady=5)
+
+        def new_format():
+            nums = [int(x) for x in self.formats.keys() if str(x).isdigit()]
+            fid = str(max(nums, default=0) + 1)
+
+            # Every new format starts with a fixed basic structure:
+            # SERIAL NO. -> custom fields -> WARRANTY -> iCODE
+            self.formats[fid] = {
+                "name": f"New Format {fid}",
+                "fields": [
+                    {"label": "SERIAL NO.", "default": "SA-123456"},
+                    {"label": "WARRANTY", "default": "10 YEARS / 2 YEARS"},
+                    {"label": "iCODE", "default": "XXXXX"},
+                ],
+            }
+
+            save_formats(self.formats)
+            refresh_list()
+            load_format(fid)
+
+        ctk.CTkButton(
+            left,
+            text="+ NEW FORMAT",
+            command=new_format,
+            fg_color="#00A000",
+            hover_color="#007A00",
+            text_color="#FFFFFF",
+        ).pack(fill="x", padx=8, pady=8)
+
+        def close_manager():
+            try:
+                win.grab_release()
+            except Exception:
+                pass
+            win.destroy()
+
+        win.protocol("WM_DELETE_WINDOW", close_manager)
+
+        refresh_list()
+        load_format(str(self.current_format))
 
     # ========================================================
     # WORKSPACE
@@ -885,7 +1198,7 @@ class BigDigitalApp(ctk.CTk):
         alpha_code = self.calculated_alpha_code
 
         # Find the iCODE field
-        specifications = FORMAT_FIELDS[self.current_format]
+        specifications = self.get_format_fields(self.current_format)
 
         for index, (label_name, default_value) in enumerate(specifications):
 
@@ -942,27 +1255,28 @@ class BigDigitalApp(ctk.CTk):
     # SELECT FORMAT
     # ========================================================
 
+    def get_format_name(self, format_number):
+        return self.formats[str(format_number)]["name"]
+
+    def get_format_fields(self, format_number):
+        return [
+            (field.get("label", ""), field.get("default", ""))
+            for field in self.formats[str(format_number)].get("fields", [])
+        ]
+
     def select_format(self, format_number):
 
+        format_number = str(format_number)
         self.current_format = format_number
 
         for i, button in self.format_buttons.items():
-
-            if i == format_number:
-
+            if str(i) == format_number:
                 button.configure(fg_color="#000000", text_color="#fce303")
-
             else:
-
                 button.configure(fg_color="#eeeeee", text_color="#111111")
 
-        self.current_format_label.configure(text=FORMAT_NAMES[format_number])
-
+        self.current_format_label.configure(text=self.get_format_name(format_number))
         self.build_label(format_number)
-
-    # ========================================================
-    # BUILD LABEL
-    # ========================================================
 
     def build_label(self, format_number, existing_data=None):
 
@@ -1087,7 +1401,7 @@ class BigDigitalApp(ctk.CTk):
         # SPECIFICATIONS
         # ====================================================
 
-        specifications = FORMAT_FIELDS[format_number]
+        specifications = self.get_format_fields(format_number)
 
         # Container for specification rows
         # This helps the lower section visually occupy more
@@ -1216,7 +1530,7 @@ class BigDigitalApp(ctk.CTk):
     def get_label_data(self):
 
         data = {
-            "format": self.current_format,
+            "format": str(self.current_format),
             "price": self.get_widget_text(self.fields["price"]),
             "product_name": self.get_widget_text(self.fields["product_name"]),
             "model": self.get_widget_text(self.fields["model"]),
@@ -1273,7 +1587,7 @@ class BigDigitalApp(ctk.CTk):
 
             return
 
-        format_number = int(data.get("format", 1))
+        format_number = str(data.get("format", self.current_format))
 
         self.current_format = format_number
 
@@ -1287,7 +1601,7 @@ class BigDigitalApp(ctk.CTk):
 
                 button.configure(fg_color="#eeeeee", text_color="#111111")
 
-        self.current_format_label.configure(text=FORMAT_NAMES[format_number])
+        self.current_format_label.configure(text=self.get_format_name(format_number))
 
         self.build_label(format_number, data)
 
@@ -1329,9 +1643,7 @@ class BigDigitalApp(ctk.CTk):
 
                 format_number = data.get("format", 1)
 
-                self.tag_format[i].configure(
-                    text=FORMAT_NAMES.get(int(format_number), "Unknown")
-                )
+                self.tag_format[i].configure(text=self.get_format_name(format_number))
 
                 self.tag_frames[i].configure(border_color="#087f23")
 
@@ -1719,9 +2031,9 @@ body {{
 
     def generate_html_label(self, data):
 
-        format_number = int(data.get("format", 1))
+        format_number = str(data.get("format", self.current_format))
 
-        specifications = FORMAT_FIELDS[format_number]
+        specifications = self.get_format_fields(format_number)
 
         rows = ""
 
