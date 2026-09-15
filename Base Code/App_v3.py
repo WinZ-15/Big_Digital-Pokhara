@@ -5,6 +5,8 @@ import json
 import os, sys
 import tempfile
 import webbrowser
+import base64
+from PIL import Image, ImageTk
 
 # ============================================================
 # APP SETTINGS
@@ -197,6 +199,13 @@ class BigDigitalApp(ctk.CTk):
         except Exception as e:
             print(f"Icon load failed: {e}")
 
+        # Logo used in both the live preview and printed labels.
+        self.logo_path = os.path.join(base_path, "logo.jpeg")
+        self.logo_image = None
+        self.logo_tk_image = None
+        self.logo_data_uri = None
+        self.load_logo()
+
         self.geometry("1800x1000")
 
         self.minsize(1500, 850)
@@ -230,6 +239,38 @@ class BigDigitalApp(ctk.CTk):
         self.select_format(self.current_format)
 
         self.update_saved_tags()
+
+    # ========================================================
+    # TAG LOGO
+    # ========================================================
+
+    def load_logo(self):
+        """Load logo.jpeg from the application folder."""
+        try:
+            with Image.open(self.logo_path) as img:
+                self.logo_image = img.convert("RGBA").copy()
+
+            with open(self.logo_path, "rb") as logo_file:
+                encoded = base64.b64encode(logo_file.read()).decode("ascii")
+
+            ext = os.path.splitext(self.logo_path)[1].lower()
+            mime = "image/png" if ext == ".png" else "image/jpeg"
+            self.logo_data_uri = f"data:{mime};base64,{encoded}"
+
+        except Exception as error:
+            self.logo_image = None
+            self.logo_data_uri = None
+            print(f"Logo load failed: {error}")
+
+    def get_preview_logo(self, max_width, max_height):
+        """Return a resized PhotoImage while keeping the logo aspect ratio."""
+        if self.logo_image is None:
+            return None
+
+        image = self.logo_image.copy()
+        image.thumbnail((max_width, max_height), Image.LANCZOS)
+        self.logo_tk_image = ImageTk.PhotoImage(image)
+        return self.logo_tk_image
 
     # ========================================================
     # HEADER
@@ -1298,21 +1339,29 @@ class BigDigitalApp(ctk.CTk):
         header.pack(fill="x")
         header.pack_propagate(False)
 
-        tk.Label(
-            header,
-            text="BIG DIGITAL",
-            bg="black",
-            fg="white",
-            font=("Arial", 42, "bold"),
-        ).pack(pady=(22, 4))
+        preview_logo = self.get_preview_logo(
+            self.label_width - 70,
+            145,
+        )
 
-        tk.Label(
-            header,
-            text="━━ POKHARA ━━",
-            bg="black",
-            fg="white",
-            font=("Arial", 16, "bold"),
-        ).pack()
+        if preview_logo:
+            logo_label = tk.Label(
+                header,
+                image=preview_logo,
+                bg="black",
+                bd=0,
+            )
+            logo_label.image = preview_logo
+            logo_label.pack(expand=True, fill="both", padx=25, pady=10)
+        else:
+            # Fallback if logo.png is missing.
+            tk.Label(
+                header,
+                text="LOGO NOT FOUND",
+                bg="black",
+                fg="white",
+                font=("Arial", 20, "bold"),
+            ).pack(expand=True)
 
         # ====================================================
         # PRICE
@@ -1902,21 +1951,21 @@ body {{
 }}
 
 .header {{
+    height: 38mm;
     background: black;
-    color: white;
-    text-align: center;
-    padding: 5mm;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
 }}
 
-.brand {{
-    font-size: 28px;
-    font-weight: 900;
-}}
-
-.location {{
-    font-size: 12px;
-    letter-spacing: 2px;
-    margin-top: 2mm;
+.logo {{
+    display: block;
+    max-width: 90mm;
+    max-height: 34mm;
+    width: auto;
+    height: auto;
+    object-fit: contain;
 }}
 
 .price {{
@@ -2026,6 +2075,17 @@ body {{
 """
 
     # ========================================================
+    # PRINT LOGO
+    # ========================================================
+
+    def get_print_logo_html(self):
+        """Return the embedded logo so printing works from the temporary HTML file."""
+        if self.logo_data_uri:
+            return f'<img class="logo" src="{self.logo_data_uri}" alt="Logo">'
+
+        return '<div style="color:white;font-weight:bold;">LOGO NOT FOUND</div>'
+
+    # ========================================================
     # GENERATE HTML LABEL
     # ========================================================
 
@@ -2115,15 +2175,7 @@ body {{
         <div class="label">
 
             <div class="header">
-
-                <div class="brand">
-                    BIG DIGITAL
-                </div>
-
-                <div class="location">
-                    ━━ POKHARA ━━
-                </div>
-
+                {self.get_print_logo_html()}
             </div>
 
             <div class="price">
